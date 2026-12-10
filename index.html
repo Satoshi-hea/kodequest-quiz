@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KodeQuest: a quiz that trains HTML, CSS and JavaScript with XP, levels, streaks, daily freezes and badges.">
+  <title>KodeQuest – HTML, CSS and JavaScript Trainer</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/questions.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+
+  <!-- ====== Top bar: level, XP, answer streak, daily streak, freezes & XP progress bar ====== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="logo">Kode<span>Quest</span><small>Christmas Project 2026</small></h1>
+
+      <ul class="stats" aria-label="Your status">
+        <li class="stat"><span class="stat-label">Level</span><strong id="level-num">1</strong></li>
+        <li class="stat"><span class="stat-label">XP</span><strong id="xp-total">0</strong></li>
+        <li class="stat"><span class="stat-label">Streak</span><strong id="streak-now">0</strong></li>
+        <li class="stat"><span class="stat-label">Days</span><strong id="daily-streak">1</strong></li>
+        <li class="stat"><span class="stat-label">Freezes</span><strong id="freezes-count">0</strong></li>
+      </ul>
+
+      <div class="xp-wrap">
+        <div class="xp-label">
+          <span id="level-title">Beginner</span>
+          <span id="xp-next">100 XP to level 2</span>
+        </div>
+        <div class="bar" id="xp-bar" role="progressbar" aria-label="Progress towards the next level"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="bar-fill" id="xp-fill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <!-- ====== Screen 1: Start ====== -->
+    <section id="view-start" class="view" aria-labelledby="start-title">
+      <h2 id="start-title">Pick a topic and start a round</h2>
+      <p class="lead">Each round has 10 questions and you get 20 seconds per question. A correct answer gives <strong>10 XP</strong>. Several correct answers in a row give <strong>bonus XP</strong>. A wrong answer resets your answer streak.</p>
+
+      <!-- Daily streak & Freeze panel -->
+      <div class="daily-panel" id="daily-panel">
+        <div class="daily-info">
+          <strong id="daily-status-title">🔥 Daily streak: 1 day</strong>
+          <p class="small" id="daily-status-desc">Log in 5 days in a row to earn 1 Streak Freeze. You have 0 freezes available.</p>
+        </div>
+        <button type="button" class="btn btn-freeze" id="use-freeze-btn" disabled>❄️ Use Freeze for Today</button>
+      </div>
+
+      <div class="topics" id="topics">
+        <!-- Topic buttons are created by app.js -->
+      </div>
+
+      <h3>Badges</h3>
+      <ul class="badges" id="badges-list">
+        <!-- Badges are created by app.js -->
+      </ul>
+
+      <div class="footer-row">
+        <p class="small" id="summary-line"></p>
+        <button type="button" class="btn btn-ghost" id="reset-btn">Reset progress</button>
+      </div>
+    </section>
+
+    <!-- ====== Screen 2: Question ====== -->
+    <section id="view-quiz" class="view" aria-labelledby="question-text" hidden>
+      <div class="quiz-head">
+        <span class="chip" id="q-topic">HTML</span>
+        <span class="small" id="q-counter">Question 1 of 10</span>
+        <span class="timer" id="q-timer" aria-label="Time left">20 s</span>
+        <button type="button" class="btn btn-ghost btn-small" id="quit-btn">Quit</button>
+      </div>
+      <div class="bar bar-thin" aria-hidden="true"><div class="bar-fill bar-fill-round" id="round-fill"></div></div>
+
+      <h2 id="question-text" class="question"></h2>
+      <pre class="code" id="question-code" hidden><code></code></pre>
+
+      <div class="options" id="options" role="group" aria-label="Answer options"></div>
+
+      <div class="feedback" id="feedback" role="status" aria-live="polite" hidden>
+        <p class="feedback-title" id="feedback-title"></p>
+        <p id="feedback-text"></p>
+        <button type="button" class="btn" id="next-btn">Next</button>
+      </div>
+    </section>
+
+    <!-- ====== Screen 3: Result ====== -->
+    <section id="view-result" class="view" aria-labelledby="result-title" hidden>
+      <h2 id="result-title">Round complete!</h2>
+      <p class="score"><span id="result-score">0</span><span class="score-of">/ <span id="result-total">10</span></span></p>
+      <p class="lead" id="result-message"></p>
+      <p class="xp-gain">+<span id="result-xp">0</span> XP</p>
+
+      <div id="result-badges-wrap" hidden>
+        <h3>New badges</h3>
+        <ul class="badges" id="result-badges"></ul>
+      </div>
+
+      <div class="footer-row">
+        <button type="button" class="btn" id="again-btn">Play again</button>
+        <button type="button" class="btn btn-ghost" id="home-btn">Back to start</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Small messages (level up, new badge, freeze used) -->
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+</body>
+</html>
