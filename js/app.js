@@ -31,6 +31,7 @@ let state = {
 };
 
 let round = null; // current active round data
+let dailyBannerSeen = false;
 
 /* ---------- 3. Helper Functions ---------- */
 const $ = id => document.getElementById(id);
@@ -63,6 +64,10 @@ function showView(name) {
   for (const view of ["start", "quiz", "result"]) {
     $("view-" + view).hidden = view !== name;
   }
+  const showBanner = name === "start" && !dailyBannerSeen;
+  $("daily-panel").hidden = !showBanner;
+  $("stat-days").hidden = showBanner;
+  $("stat-freezes").hidden = showBanner;
   window.scrollTo({ top: 0 });
 }
 
@@ -181,6 +186,7 @@ function renderQuestion() {
 
 /* ---------- 5. Game Flow ---------- */
 function startRound(topic) {
+  dailyBannerSeen = true;
   const pool = topic === "all" ? QUESTIONS : QUESTIONS.filter(q => q.topic === topic);
   round = {
     topic,

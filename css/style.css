@@ -126,6 +126,11 @@ h3 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
 .stat-label { display: block; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.8; }
 .stat strong { font-size: 1.1rem; }
 
+.stat-daily {
+  background: rgba(29, 112, 184, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 .xp-wrap { grid-column: 1 / -1; }
 .xp-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.3rem; opacity: 0.9; }
 
