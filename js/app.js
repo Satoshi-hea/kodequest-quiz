@@ -6,6 +6,7 @@
 
 /* ---------- 1. Constants ---------- */
 const ROUND_LENGTH = 10;       // questions per round
+const STORAGE_KEY = "kodequest-state-v1"; 
 const XP_PER_CORRECT = 10;     // base XP for a correct answer
 const XP_PER_LEVEL = 100;      // XP needed for each level
 const LEVEL_TITLES = ["Beginner", "Apprentice", "Coder", "Developer", "Expert", "Master", "Legend"];
@@ -17,20 +18,52 @@ const TOPICS = {
   js: "JavaScript"
 };
 
-/* ---------- 2. Application State ---------- */
-let state = {
-  xp: 0,
-  streak: 0,
-  bestStreak: 0,
-  totalAnswered: 0,
-  totalCorrect: 0,
-  rounds: 0,
-  perfectRounds: 0,
-  mastered: [],
-  badges: []
-};
+/* ---------- 2. Application State & localStorage ---------- */
+function defaultState() {
+  return {
+    xp: 0,
+    streak: 0,
+    bestStreak: 0,
+    totalAnswered: 0,
+    totalCorrect: 0,
+    rounds: 0,
+    perfectRounds: 0,
+    mastered: [],
+    badges: [],
+    dailyStreak: 1,
+    freezes: 0,
+    lastActiveDate: null,
+    frozenDate: null
+  };
+}
 
-let round = null; // current active round data
+function loadState() {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const saved = JSON.parse(raw);
+    for (const key of Object.keys(base)) {
+      if (typeof saved[key] === typeof base[key] && (!Array.isArray(base[key]) || Array.isArray(saved[key]))) {
+        base[key] = saved[key];
+      }
+    }
+    return base;
+  } catch (err) {
+    return base;
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    // Ignore storage quota or private mode errors
+  }
+}
+
+let state = loadState();
+let round = null;
 let dailyBannerSeen = false;
 
 /* ---------- 3. Helper Functions ---------- */
@@ -244,11 +277,12 @@ function answer(choice) {
   if (levelAfter > levelBefore) {
     toast(`🎉 Level up: ${levelAfter} – ${levelTitle(levelAfter)}!`, "gold");
   }
-
+  saveState();
   renderHeader();
   bump($("xp-total"));
   bump($("streak-now"));
 }
+  
 
 function nextQuestion() {
   if (!round || !round.answered) return;
@@ -260,6 +294,7 @@ function nextQuestion() {
 function finishRound() {
   state.rounds++;
   if (round.correct === round.questions.length) state.perfectRounds++;
+  saveState();
   renderHeader();
 
   const total = round.questions.length;
@@ -281,6 +316,14 @@ function quitRound() {
   renderStart();
 }
 
+function resetProgress() {
+  if (!confirm("Delete all progress (XP, level, streaks, freezes and badges)?")) return;
+  state = defaultState();
+  dailyBannerSeen = false;
+  saveState();
+  renderStart();
+}
+
 /* ---------- 6. Initialization ---------- */
 function init() {
   $("topics").addEventListener("click", e => {
@@ -297,6 +340,7 @@ function init() {
   $("quit-btn").addEventListener("click", quitRound);
   $("again-btn").addEventListener("click", () => startRound(round ? round.topic : "all"));
   $("home-btn").addEventListener("click", quitRound);
+  $("reset-btn").addEventListener("click", resetProgress);
 
   document.addEventListener("keydown", e => {
     if (!round || $("view-quiz").hidden || round.answered) return;
