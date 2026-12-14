@@ -1,14 +1,18 @@
 "use strict";
 
 /* ==========================================================
-   KodeQuest – Core Quiz Logic (Step 1: Questions, XP, Levels)
+   KodeQuest – Complete Game Logic
+   Includes: Core Quiz, localStorage, Daily Streak & Freezes,
+   Question Timer, Streak Bonus XP, and Badges.
    ========================================================== */
 
 /* ---------- 1. Constants ---------- */
+const STORAGE_KEY = "kodequest-state-v1";
 const ROUND_LENGTH = 10;       // questions per round
-const STORAGE_KEY = "kodequest-state-v1"; 
 const XP_PER_CORRECT = 10;     // base XP for a correct answer
 const XP_PER_LEVEL = 100;      // XP needed for each level
+const QUESTION_TIME = 20;      // seconds per question
+const MASTER_TARGET = 10;      // correct questions needed for a topic badge
 const LEVEL_TITLES = ["Beginner", "Apprentice", "Coder", "Developer", "Expert", "Master", "Legend"];
 
 const TOPICS = {
@@ -18,7 +22,31 @@ const TOPICS = {
   js: "JavaScript"
 };
 
-/* ---------- 2. Application State & localStorage ---------- */
+function streakBonus(streak) {
+  if (streak >= 5) return 10;
+  if (streak >= 3) return 5;
+  return 0;
+}
+
+/* ---------- 2. Badges ---------- */
+function topicMasteredCount(s, topic) {
+  return QUESTIONS.filter(q => q.topic === topic && s.mastered.includes(q.id)).length;
+}
+
+const BADGES = [
+  { id: "first",    icon: "🌱", name: "First step",    desc: "Answer correctly for the first time", check: s => s.totalCorrect >= 1 },
+  { id: "streak3",  icon: "⚡", name: "On a roll",     desc: "3 correct in a row",                  check: s => s.bestStreak >= 3 },
+  { id: "streak5",  icon: "🔥", name: "Red hot",       desc: "5 correct in a row",                  check: s => s.bestStreak >= 5 },
+  { id: "days5",    icon: "❄️", name: "Dedicated",     desc: "Reach a 5-day streak & earn a Freeze", check: s => s.dailyStreak >= 5 },
+  { id: "perfect",  icon: "💯", name: "Perfect round", desc: "Get every answer right in a round",   check: s => s.perfectRounds >= 1 },
+  { id: "rounds5",  icon: "🎯", name: "Persistent",    desc: "Finish 5 rounds",                     check: s => s.rounds >= 5 },
+  { id: "level3",   icon: "⭐", name: "Level 3",       desc: "Reach level 3",                       check: s => getLevel(s.xp) >= 3 },
+  { id: "html",     icon: "📄", name: "HTML pro",      desc: `Master ${MASTER_TARGET} HTML questions`, check: s => topicMasteredCount(s, "html") >= MASTER_TARGET },
+  { id: "css",      icon: "🎨", name: "CSS pro",       desc: `Master ${MASTER_TARGET} CSS questions`,  check: s => topicMasteredCount(s, "css") >= MASTER_TARGET },
+  { id: "js",       icon: "⚙️", name: "JS pro",        desc: `Master ${MASTER_TARGET} JS questions`,   check: s => topicMasteredCount(s, "js") >= MASTER_TARGET }
+];
+
+/* ---------- 3. Application State & localStorage ---------- */
 function defaultState() {
   return {
     xp: 0,
@@ -64,9 +92,10 @@ function saveState() {
 
 let state = loadState();
 let round = null;
+let timerId = null;
 let dailyBannerSeen = false;
 
-/* ---------- 3. Helper Functions ---------- */
+/* ---------- 4. Helper Functions ---------- */
 const $ = id => document.getElementById(id);
 
 function getLevel(xp) {
@@ -118,11 +147,80 @@ function bump(el) {
   el.classList.add("bump");
 }
 
-/* ---------- 4. Rendering ---------- */
+function checkBadges() {
+  const unlocked = [];
+  for (const badge of BADGES) {
+    if (!state.badges.includes(badge.id) && badge.check(state)) {
+      state.badges.push(badge.id);
+      unlocked.push(badge);
+      toast(`${badge.icon} New badge: ${badge.name}`, "gold");
+    }
+  }
+  return unlocked;
+}
+
+/* ---------- 5. Daily Streak & Freeze Logic ---------- */
+function getDateKey(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function checkDailyStreak() {
+  const today = getDateKey(0);
+  const yesterday = getDateKey(-1);
+
+  if (!state.lastActiveDate) {
+    state.lastActiveDate = today;
+    state.dailyStreak = 1;
+    saveState();
+    return;
+  }
+
+  if (state.lastActiveDate === today) {
+    return;
+  }
+
+  if (state.lastActiveDate === yesterday || state.frozenDate === yesterday) {
+    state.dailyStreak++;
+    state.lastActiveDate = today;
+
+    if (state.dailyStreak % 5 === 0) {
+      state.freezes++;
+      toast(`❄️ ${state.dailyStreak}-day streak! You earned +1 Streak Freeze!`, "ice");
+    }
+  } else {
+    state.dailyStreak = 1;
+    state.lastActiveDate = today;
+    toast("Your daily streak reset to 1 day. Log in daily to build it back!", "");
+  }
+
+  checkBadges();
+  saveState();
+}
+
+function activateFreezeForToday() {
+  const today = getDateKey(0);
+  if (state.freezes <= 0 || state.frozenDate === today) return;
+
+  state.freezes--;
+  state.frozenDate = today;
+  saveState();
+  renderHeader();
+  renderDailyPanel();
+  toast("❄️ Streak Freeze activated for today! Your streak is safe.", "ice");
+}
+
+/* ---------- 6. Rendering ---------- */
 function renderHeader() {
   const level = getLevel(state.xp);
   const into = state.xp % XP_PER_LEVEL;
 
+  $("daily-streak").textContent = state.dailyStreak;
+  $("freezes-count").textContent = state.freezes;
   $("level-num").textContent = level;
   $("xp-total").textContent = state.xp;
   $("streak-now").textContent = state.streak + (state.streak > 0 ? " 🔥" : "");
@@ -130,6 +228,59 @@ function renderHeader() {
   $("xp-next").textContent = `${XP_PER_LEVEL - into} XP to level ${level + 1}`;
   $("xp-fill").style.width = into + "%";
   $("xp-bar").setAttribute("aria-valuenow", into);
+}
+
+function renderDailyPanel() {
+  const today = getDateKey(0);
+  const isFrozenToday = state.frozenDate === today;
+  const daysLeftForFreeze = 5 - (state.dailyStreak % 5);
+
+  $("daily-status-title").textContent =
+    `🔥 Daily streak: ${state.dailyStreak} ${state.dailyStreak === 1 ? "day" : "days"}` +
+    (isFrozenToday ? " (❄️ Protected today)" : "");
+
+  $("daily-status-desc").textContent =
+    `${daysLeftForFreeze} more ${daysLeftForFreeze === 1 ? "day" : "days"} until next Freeze. ` +
+    `Available freezes: ${state.freezes}.`;
+
+  const btn = $("use-freeze-btn");
+  if (isFrozenToday) {
+    btn.textContent = "❄️ Freeze Active Today";
+    btn.disabled = true;
+  } else if (state.freezes > 0) {
+    btn.textContent = `❄️ Use Freeze (${state.freezes} left)`;
+    btn.disabled = false;
+  } else {
+    btn.textContent = "❄️ No Freezes Available";
+    btn.disabled = true;
+  }
+}
+
+function badgeItem(badge, earned) {
+  const li = document.createElement("li");
+  li.className = "badge " + (earned ? "earned" : "locked");
+
+  const icon = document.createElement("span");
+  icon.className = "badge-icon";
+  icon.textContent = badge.icon;
+  icon.setAttribute("aria-hidden", "true");
+
+  const text = document.createElement("span");
+  const name = document.createElement("span");
+  name.className = "badge-name";
+  name.textContent = badge.name;
+  const desc = document.createElement("span");
+  desc.className = "badge-desc";
+  desc.textContent = (earned ? "" : "Locked: ") + badge.desc;
+  text.append(name, desc);
+
+  li.append(icon, text);
+  return li;
+}
+
+function renderBadges() {
+  const list = $("badges-list");
+  list.replaceChildren(...BADGES.map(b => badgeItem(b, state.badges.includes(b.id))));
 }
 
 function renderTopics() {
@@ -174,9 +325,32 @@ function renderSummary() {
 
 function renderStart() {
   renderHeader();
+  renderDailyPanel();
   renderTopics();
+  renderBadges();
   renderSummary();
   showView("start");
+}
+
+/* ---------- 7. Question Timer ---------- */
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = null;
+}
+
+function startTimer() {
+  stopTimer();
+  let left = QUESTION_TIME;
+  const label = $("q-timer");
+  label.textContent = left + " s";
+  label.classList.remove("low");
+
+  timerId = setInterval(() => {
+    left--;
+    label.textContent = left + " s";
+    label.classList.toggle("low", left <= 5);
+    if (left <= 0) answer(-1);
+  }, 1000);
 }
 
 function renderQuestion() {
@@ -215,9 +389,10 @@ function renderQuestion() {
 
   $("feedback").hidden = true;
   $("feedback").classList.remove("is-wrong");
+  startTimer();
 }
 
-/* ---------- 5. Game Flow ---------- */
+/* ---------- 8. Game Flow ---------- */
 function startRound(topic) {
   dailyBannerSeen = true;
   const pool = topic === "all" ? QUESTIONS : QUESTIONS.filter(q => q.topic === topic);
@@ -228,7 +403,8 @@ function startRound(topic) {
     correct: 0,
     xp: 0,
     answered: false,
-    currentOptions: []
+    currentOptions: [],
+    newBadges: []
   };
   showView("quiz");
   renderQuestion();
@@ -237,9 +413,11 @@ function startRound(topic) {
 function answer(choice) {
   if (!round || round.answered) return;
   round.answered = true;
+  stopTimer();
 
   const q = round.questions[round.index];
-  const isCorrect = round.currentOptions[choice].isCorrect;
+  const timedOut = choice === -1;
+  const isCorrect = !timedOut && round.currentOptions[choice].isCorrect;
   const levelBefore = getLevel(state.xp);
 
   document.querySelectorAll(".option").forEach((btn, i) => {
@@ -257,7 +435,7 @@ function answer(choice) {
     state.bestStreak = Math.max(state.bestStreak, state.streak);
     if (!state.mastered.includes(q.id)) state.mastered.push(q.id);
 
-    gained = XP_PER_CORRECT;
+    gained = XP_PER_CORRECT + streakBonus(state.streak);
     state.xp += gained;
     round.correct++;
     round.xp += gained;
@@ -265,9 +443,12 @@ function answer(choice) {
     state.streak = 0;
   }
 
+  const bonus = gained - XP_PER_CORRECT;
   const feedback = $("feedback");
   feedback.classList.toggle("is-wrong", !isCorrect);
-  $("feedback-title").textContent = isCorrect ? `Correct! +${gained} XP` : "Not quite …";
+  $("feedback-title").textContent = isCorrect
+    ? `Correct! +${gained} XP` + (bonus > 0 ? ` (incl. ${bonus} streak bonus)` : "")
+    : (timedOut ? "Time's up!" : "Not quite …");
   $("feedback-text").textContent = q.explanation;
   $("next-btn").textContent = round.index === round.questions.length - 1 ? "See results" : "Next";
   feedback.hidden = false;
@@ -277,12 +458,13 @@ function answer(choice) {
   if (levelAfter > levelBefore) {
     toast(`🎉 Level up: ${levelAfter} – ${levelTitle(levelAfter)}!`, "gold");
   }
+  round.newBadges.push(...checkBadges());
+
   saveState();
   renderHeader();
   bump($("xp-total"));
   bump($("streak-now"));
 }
-  
 
 function nextQuestion() {
   if (!round || !round.answered) return;
@@ -294,6 +476,7 @@ function nextQuestion() {
 function finishRound() {
   state.rounds++;
   if (round.correct === round.questions.length) state.perfectRounds++;
+  round.newBadges.push(...checkBadges());
   saveState();
   renderHeader();
 
@@ -308,10 +491,15 @@ function finishRound() {
     pct >= 0.4 ? "Getting there. Read the explanations and try again." :
                  "Practice makes perfect. Try another round!";
 
+  const wrap = $("result-badges-wrap");
+  wrap.hidden = round.newBadges.length === 0;
+  $("result-badges").replaceChildren(...round.newBadges.map(b => badgeItem(b, true)));
+
   showView("result");
 }
 
 function quitRound() {
+  stopTimer();
   round = null;
   renderStart();
 }
@@ -319,13 +507,18 @@ function quitRound() {
 function resetProgress() {
   if (!confirm("Delete all progress (XP, level, streaks, freezes and badges)?")) return;
   state = defaultState();
+  state.lastActiveDate = getDateKey(0);
   dailyBannerSeen = false;
   saveState();
   renderStart();
 }
 
-/* ---------- 6. Initialization ---------- */
+/* ---------- 9. Initialization ---------- */
 function init() {
+  checkDailyStreak();
+
+  $("use-freeze-btn").addEventListener("click", activateFreezeForToday);
+
   $("topics").addEventListener("click", e => {
     const btn = e.target.closest(".topic-btn");
     if (btn) startRound(btn.dataset.topic);
