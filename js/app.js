@@ -12,7 +12,7 @@ const ROUND_LENGTH = 10;       // questions per round
 const XP_PER_CORRECT = 10;     // base XP for a correct answer
 const XP_PER_LEVEL = 100;      // XP needed for each level
 const QUESTION_TIME = 20;      // seconds per question
-const MASTER_TARGET = 10;      // correct questions needed for a topic badge
+const MASTER_TARGET = 25;      // correct questions needed for a topic badge
 const LEVEL_TITLES = ["Beginner", "Apprentice", "Coder", "Developer", "Expert", "Master", "Legend"];
 
 const TOPICS = {
