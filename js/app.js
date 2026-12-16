@@ -8,6 +8,7 @@
 
 /* ---------- 1. Constants ---------- */
 const STORAGE_KEY = "kodequest-state-v1";
+const THEME_KEY = "kodequest-theme";
 const ROUND_LENGTH = 10;       // questions per round
 const XP_PER_CORRECT = 10;     // base XP for a correct answer
 const XP_PER_LEVEL = 100;      // XP needed for each level
@@ -145,6 +146,31 @@ function bump(el) {
   el.classList.remove("bump");
   void el.offsetWidth;
   el.classList.add("bump");
+}
+
+function applyTheme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  const btn = $("theme-btn");
+  if (btn) {
+    btn.textContent = dark ? "☀️" : "🌙";
+    btn.title = dark ? "Switch to light theme" : "Switch to dark theme";
+  }
+}
+
+function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(saved ? saved === "dark" : prefersDark);
+}
+
+function toggleTheme() {
+  const isDark = !document.documentElement.classList.contains("dark");
+  applyTheme(isDark);
+  try {
+    localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+  } catch (err) {
+    // Ignore storage errors
+  }
 }
 
 function checkBadges() {
@@ -515,6 +541,8 @@ function resetProgress() {
 
 /* ---------- 9. Initialization ---------- */
 function init() {
+  initTheme();
+  $("theme-btn").addEventListener("click", toggleTheme);
   checkDailyStreak();
 
   $("use-freeze-btn").addEventListener("click", activateFreezeForToday);
