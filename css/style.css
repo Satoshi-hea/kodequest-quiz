@@ -445,3 +445,14 @@ h3 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Review Mistakes topic button ---------- */
+.topic-btn.topic-mistakes:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+.topic-btn.topic-mistakes:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

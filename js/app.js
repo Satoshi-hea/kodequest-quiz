@@ -58,6 +58,7 @@ function defaultState() {
     rounds: 0,
     perfectRounds: 0,
     mastered: [],
+    mistakes: [],
     badges: [],
     dailyStreak: 1,
     freezes: 0,
@@ -338,7 +339,26 @@ function renderTopics() {
 
     btn.append(name, meta, mini);
     wrap.appendChild(btn);
-  }
+    }
+    const mistakesBtn = document.createElement("button");
+    mistakesBtn.type = "button";
+    mistakesBtn.className = "topic-btn topic-mistakes";
+    mistakesBtn.dataset.topic = "mistakes";
+    mistakesBtn.disabled = state.mistakes.length === 0;
+
+    const mName = document.createElement("span");
+    mName.className = "topic-name";
+    mName.textContent = "Review Mistakes";
+
+    const mMeta = document.createElement("span");
+    mMeta.className = "topic-meta";
+    mMeta.textContent = state.mistakes.length > 0
+      ? `${state.mistakes.length} ${state.mistakes.length === 1 ? "question" : "questions"} to review`
+      : "No mistakes yet";
+
+    mistakesBtn.append(mName, mMeta);
+    wrap.appendChild(mistakesBtn);
+  
 }
 
 function renderSummary() {
@@ -421,7 +441,13 @@ function renderQuestion() {
 /* ---------- 8. Game Flow ---------- */
 function startRound(topic) {
   dailyBannerSeen = true;
-  const pool = topic === "all" ? QUESTIONS : QUESTIONS.filter(q => q.topic === topic);
+  const pool =
+    topic === "all" ? QUESTIONS :
+    topic === "mistakes" ? QUESTIONS.filter(q => state.mistakes.includes(q.id)) :
+    QUESTIONS.filter(q => q.topic === topic);
+
+  if (pool.length === 0) return;
+
   round = {
     topic,
     questions: shuffle(pool).slice(0, ROUND_LENGTH),
@@ -460,6 +486,7 @@ function answer(choice) {
     state.streak++;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
     if (!state.mastered.includes(q.id)) state.mastered.push(q.id);
+    state.mistakes = state.mistakes.filter(id => id !== q.id);
 
     gained = XP_PER_CORRECT + streakBonus(state.streak);
     state.xp += gained;
@@ -467,6 +494,7 @@ function answer(choice) {
     round.xp += gained;
   } else {
     state.streak = 0;
+    if (!state.mistakes.includes(q.id)) state.mistakes.push(q.id);
   }
 
   const bonus = gained - XP_PER_CORRECT;
