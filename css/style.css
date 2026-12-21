@@ -436,6 +436,11 @@ h3 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
 /* ---------- 12. Small screens ---------- */
 @media (max-width: 540px) {
   .topbar-inner { grid-template-columns: 1fr; }
+  .stats { flex-wrap: nowrap; gap: 0.25rem; }
+  .stat { flex: 1; min-width: 0; padding: 0.2rem 0.25rem; }
+  .stat-label { font-size: 0.52rem; }
+  .stat strong { font-size: 0.95rem; }
+  .theme-btn { padding: 0.2rem 0.45rem; font-size: 1rem; }
   .view { padding: 1.1rem; }
   .question { font-size: 1.2rem; }
   .logo small { display: none; }
