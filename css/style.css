@@ -78,9 +78,6 @@ h3 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
 .topbar {
   background: var(--green-dark);
   color: #fff;
-  position: sticky;
-  top: 0;
-  z-index: 10;
 }
 
 .topbar-inner {
