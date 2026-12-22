@@ -128,6 +128,7 @@ function showView(name) {
   for (const view of ["start", "quiz", "result"]) {
     $("view-" + view).hidden = view !== name;
   }
+  document.querySelector(".topbar").hidden = name === "quiz";
   const showBanner = name === "start" && !dailyBannerSeen;
   $("daily-panel").hidden = !showBanner;
   $("stat-days").hidden = showBanner;

@@ -458,3 +458,7 @@ h3 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+#view-quiz {
+  margin-top: 1.5rem;
+}
